@@ -133,7 +133,7 @@ function RouteComponent() {
                 URL.revokeObjectURL(url);
               }, 1000);
             } catch (err: any) {
-              console.error("Preview error:", err);
+              // console.error("Preview error:", err);
               toast.error(err?.message ?? "Gagal ambil data");
             }
           };
@@ -163,7 +163,7 @@ function RouteComponent() {
 
               URL.revokeObjectURL(url);
             } catch (err: any) {
-              console.error("Download error:", err);
+              // console.error("Download error:", err);
               toast.error(err?.message ?? "Gagal ambil data");
             }
           };
@@ -215,7 +215,7 @@ function RouteComponent() {
                 URL.revokeObjectURL(url);
               }, 1000);
             } catch (err: any) {
-              console.error("Preview attachment error:", err);
+              // console.error("Preview attachment error:", err);
               toast.error(err?.message ?? "Gagal mengambil lampiran");
             }
           };
@@ -247,7 +247,7 @@ function RouteComponent() {
                 URL.revokeObjectURL(url);
               }, 1000);
             } catch (err: any) {
-              console.error("Download attachment error:", err);
+              // console.error("Download attachment error:", err);
               toast.error(err?.message ?? "Gagal mengunduh lampiran");
             }
           };
@@ -284,17 +284,26 @@ function RouteComponent() {
                       Preview
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem onSelect={handlePreviewNoLabel}>
+                    <DropdownMenuItem
+                      onSelect={handlePreviewNoLabel}
+                      className="cursor-pointer"
+                    >
                       <InfoIcon className="mr-2 h-4 w-4" />
                       <span>Preview Blank</span>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem onSelect={handleDownload}>
+                    <DropdownMenuItem
+                      onSelect={handleDownload}
+                      className="cursor-pointer"
+                    >
                       <Download className="mr-2 h-4 w-4" />
                       <span>Unduh</span>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem onSelect={handleDownloadNoLabel}>
+                    <DropdownMenuItem
+                      onSelect={handleDownloadNoLabel}
+                      className="cursor-pointer"
+                    >
                       <Download className="mr-2 h-4 w-4" />
                       <span>Unduh Blank</span>
                     </DropdownMenuItem>
@@ -303,6 +312,7 @@ function RouteComponent() {
                       <Fragment key={`${filePath}-${index}`}>
                         <DropdownMenuItem
                           onSelect={() => handleAttachment(filePath)}
+                          className="cursor-pointer"
                         >
                           <FileIcon className="mr-2 h-4 w-4" />
                           <span>Lampiran {index + 1}</span>
@@ -312,6 +322,7 @@ function RouteComponent() {
                           onSelect={() =>
                             handleAttachmentDownload(filePath, index)
                           }
+                          className="cursor-pointer"
                         >
                           <Download className="mr-2 h-4 w-4" />
                           <span>Unduh Lampiran {index + 1}</span>

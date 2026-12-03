@@ -11,7 +11,7 @@ import { usePageTitle } from "@/lib/use-page-title";
 import {
   displayUserGrupService,
   displayUserService,
-  getJenisPenerima,
+  getUserGrupDisplay,
 } from "@/services/display.service";
 import {
   getStsUserOptions,
@@ -324,7 +324,7 @@ function RouteComponent() {
                   label="Bagian"
                   options={[]}
                   queryKey={["xgrup-options"]}
-                  queryFn={getJenisPenerima}
+                  queryFn={getUserGrupDisplay}
                   mapData={(data) => data}
                   placeholder="Cari bagian..."
                   onValueChange={(option) => {

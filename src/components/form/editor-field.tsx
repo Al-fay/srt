@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import type { AnyFieldApi } from "@tanstack/react-form";
 import { CKEditor } from "ckeditor4-react";
 import { getErrorMessage } from "@/lib/form-errors";
-import { api } from "@/lib/api";
+import { api, uploadFile } from "@/lib/api";
 import { FieldError } from "../ui/field";
-import { API_URL } from "@/lib/env";
+import { toast } from "sonner";
 
 type Props = {
   field: AnyFieldApi;
@@ -21,13 +21,28 @@ export function EditorField({ field }: Props) {
   const deletedImagesRef = useRef<Set<string>>(new Set());
   const cleanupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const getBaseUrl = () => {
-    return API_URL.replace(/\/api\/?$/, "");
-  };
+  const uploadImage = async (file: File) => {
+    const response = await uploadFile<any>("/surat/figure", file, "file");
 
-  const getFileUrl = (path: string) => {
-    const cleanPath = String(path || "").replace(/^\/+/, "");
-    return `${getBaseUrl()}/api/surat/files/${cleanPath}`;
+    console.log("UPLOAD API RESPONSE:", response);
+    console.log("UPLOAD API RESPONSE JSON:", JSON.stringify(response, null, 2));
+
+    const uploaded = response?.file;
+
+    if (!uploaded?.path || !uploaded?.url) {
+      console.error("Invalid upload response:", response);
+
+      throw new Error(
+        `Data gambar tidak lengkap. Response: ${JSON.stringify(response)}`,
+      );
+    }
+
+    uploadedImagesRef.current.set(uploaded.url, {
+      url: uploaded.url,
+      path: uploaded.path,
+    });
+
+    return { url: uploaded.url, response };
   };
 
   const syncDarkMode = () => {
@@ -53,8 +68,8 @@ export function EditorField({ field }: Props) {
       if (sourceTextarea?.$) {
         sourceTextarea.$.classList.toggle("dark", isDark);
       }
-    } catch (error) {
-      console.error("Gagal sync dark mode:", error);
+    } catch (error: any) {
+      toast.error("Gagal sync dark mode:", error);
     }
   };
 
@@ -78,8 +93,8 @@ export function EditorField({ field }: Props) {
           urls.add(src);
         }
       }
-    } catch (error) {
-      console.error("Gagal membaca image:", error);
+    } catch (error: any) {
+      toast.error("Gagal membaca image:", error);
     }
 
     return urls;
@@ -99,16 +114,14 @@ export function EditorField({ field }: Props) {
     try {
       await api("/surat/delete", {
         method: "DELETE",
-        body: JSON.stringify({
-          path: image.path,
-        }),
+        body: JSON.stringify({ path: image.path }),
       });
 
       uploadedImagesRef.current.delete(image.url);
-    } catch (error) {
+    } catch (error: any) {
       deletedImagesRef.current.delete(image.path);
 
-      console.error("Gagal menghapus gambar:", error);
+      toast.error("Gagal menghapus gambar:", error);
     }
   };
 
@@ -161,7 +174,7 @@ export function EditorField({ field }: Props) {
     <>
       <div className="surat-editor">
         <CKEditor
-          editorUrl="/ckeditor4/ckeditor.js"
+          editorUrl="/surat/ckeditor4/ckeditor.js"
           initData={field.state.value ?? ""}
           config={{
             height: 300,
@@ -178,16 +191,14 @@ export function EditorField({ field }: Props) {
             colorButton_colors:
               "CF5D4E,454545,FFF,DDD,CCEAEE,66AB16,2a0246,dd3d38,e432cc,3532e4,32cfe4,e4326d,ffe600,00aeff,6200ff,48ff00,0099ff,001aff",
 
+            filebrowserImageUploadUrl: "/surat/figure",
+            uploadUrl: "/surat/figure",
+
             extraPlugins:
               "justify,tableresize,uploadimage,find,colorbutton,specialchar",
-
-            uploadUrl: `${API_URL}/surat/figure`,
-            imageUploadUrl: `${API_URL}/surat/figure`,
-            filebrowserImageUploadUrl: `${API_URL}/surat/figure`,
-
             placeholder: "Masukkan isi surat...",
 
-            contentsCss: "/ckeditor4/ckeditor-content.css",
+            contentsCss: "/surat/ckeditor4/ckeditor-content.css",
 
             format_tags: "p;h1;h2;h3;h4;h5;h6",
 
@@ -230,31 +241,17 @@ export function EditorField({ field }: Props) {
                   "SpecialChar",
                 ],
               },
-              {
-                name: "colors",
-                items: ["TextColor", "BGColor"],
-              },
+              { name: "colors", items: ["TextColor", "BGColor"] },
               {
                 name: "insert",
                 items: ["Image", "Table", "HorizontalRule", "Link", "Unlink"],
               },
-              {
-                name: "document",
-                items: ["RemoveFormat", "CopyFormatting"],
-              },
-              {
-                name: "Find",
-                items: ["Find", "Replace"],
-              },
-              {
-                name: "tools",
-                items: ["Maximize", "Source"],
-              },
+              { name: "document", items: ["RemoveFormat", "CopyFormatting"] },
+              { name: "Find", items: ["Find", "Replace"] },
+              { name: "tools", items: ["Maximize", "Source"] },
             ],
 
-            table_defaultAttributes: {
-              border: "1",
-            },
+            table_defaultAttributes: { border: "1" },
 
             enterMode: 1,
             shiftEnterMode: 2,
@@ -264,7 +261,6 @@ export function EditorField({ field }: Props) {
             resize_enabled: true,
             language: "en",
           }}
-
           onInstanceReady={(event) => {
             const editor = event.editor;
 
@@ -275,65 +271,101 @@ export function EditorField({ field }: Props) {
             editor.on("change", () => {
               scheduleCleanup(editor);
             });
-          }}
 
+            (window as any).CKEDITOR.on(
+              "dialogDefinition",
+              (ev: any) => {
+                if (ev.editor !== editor || ev.data.name !== "image") {
+                  return;
+                }
+
+                const button = ev.data.definition
+                  .getContents("Upload")
+                  ?.get("uploadButton");
+
+                if (!button) {
+                  return;
+                }
+
+                button.onClick = (e: any) => {
+                  const dialog = e.sender.getDialog();
+
+                  const input = dialog
+                    .getContentElement("Upload", "upload")
+                    .getInputElement().$ as HTMLInputElement;
+
+                  const file = input.files?.[0];
+
+                  if (!file) {
+                    editor.showNotification("Pilih gambar dulu", "warning");
+                    return false;
+                  }
+
+                  uploadImage(file)
+                    .then(({ url }) => {
+                      dialog.selectPage("info");
+                      dialog.setValueOf("info", "txtUrl", url);
+                    })
+                    .catch((error: unknown) => {
+                      console.error("Upload image error:", error);
+
+                      toast.error("Gagal upload gambar", {
+                        description:
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                      });
+                    });
+
+                  return false;
+                };
+              },
+              null,
+              null,
+              20,
+            );
+          }}
           onChange={(event) => {
             field.handleChange(event.editor.getData() ?? "");
           }}
-
+          // Paste / drag-drop gambar
           onFileUploadRequest={(event: any) => {
             const fileLoader = event.data.fileLoader;
-            const xhr = fileLoader.xhr;
-
-            xhr.open("POST", `${API_URL}/surat/figure`, true);
-            xhr.withCredentials = true;
-
-            const formData = new FormData();
-
-            formData.append(
-              "file",
-              fileLoader.file,
-              fileLoader.fileName || fileLoader.file.name,
-            );
-
-            xhr.send(formData);
-
-            event.stop();
-          }}
-
-          onFileUploadResponse={(event: any) => {
-            const fileLoader = event.data.fileLoader;
-            const xhr = fileLoader.xhr;
 
             event.stop();
 
-            try {
-              const response = JSON.parse(xhr.responseText);
-              const file = response?.file;
+            console.log("CKEditor upload started:", fileLoader.file);
 
-              if (!file?.path) {
-                event.data.message = "Path gambar tidak ditemukan";
-                event.cancel();
-                return;
-              }
+            uploadImage(fileLoader.file)
+              .then(({ url, response }) => {
+                console.log("CKEditor upload success:", {
+                  url,
+                  response,
+                });
 
-              const url = getFileUrl(file.path);
+                fileLoader.url = url;
+                fileLoader.responseData = JSON.stringify(response);
 
-              uploadedImagesRef.current.set(url, {
-                url,
-                path: file.path,
+                fileLoader.onProgress?.(
+                  fileLoader.file.size,
+                  fileLoader.file.size,
+                );
+
+                fileLoader.onLoad?.();
+              })
+              .catch((error: unknown) => {
+                console.error("CKEditor upload failed:", error);
+
+                const message =
+                  error instanceof Error ? error.message : String(error);
+
+                fileLoader.message = message;
+                fileLoader.onError?.(message);
+
+                toast.error("Gagal upload gambar", {
+                  description: message,
+                });
               });
-
-              event.data.url = url;
-
-              event.data.fileName =
-                file.fileName || file.originalName || "image";
-            } catch (error) {
-              console.error("Response upload invalid:", error);
-
-              event.data.message = "Response upload tidak valid";
-              event.cancel();
-            }
           }}
         />
       </div>

@@ -254,9 +254,9 @@ export function SuratKeluarPreview({
                 <div ref={headerRef}>
                   <div className="mb-5 flex items-start">
                     <img
-                      src="/kospinjasa.svg"
+                      src="/surat/kospinjasa.svg"
                       alt="KSPPS Kospin Jasa Syariah"
-                      className="w-[55mm] h-[25mm] object-contain"
+                      className="w-[55mm] h-[25mm] mt-[-15mm] object-contain"
                     />
                   </div>
 

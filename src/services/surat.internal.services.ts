@@ -60,9 +60,15 @@ export async function createSuratInternal(value: SuratFormData) {
       xNo_bln: value.surat.xNo_bln,
       xNo_thn: value.surat.xNo_thn?.getFullYear().toString(),
       xHal: value.surat.xHal,
-
+      xTipe: value.surat.xTipe,
       xKepada: value.surat.xKepada
-        .map((item) => item.xTipe_penerimaValue)
+        .map((item) => {
+          const selected = item.xTipe_penerimaValue;
+          return selected?.includes(" - ")
+            ? selected.split(" - ").slice(1).join(" - ").trim()
+            : selected;
+        })
+        .filter(Boolean)
         .join(", "),
 
       kepada2: value.surat.kepada2,
@@ -90,28 +96,46 @@ export async function createSuratInternal(value: SuratFormData) {
           Xurut: index + 1,
         })) ?? [],
 
-    penerima: [
-      ...value.surat.xKepada.map((item) => ({
-        Xpenerima: Number(item.xPil) === 1 ? item.xTipe_penerimaValue : "",
-        Xjns_penerima: 1,
-        xTipe_penerima: Number(item.xPil),
-        xKode_grup: Number(item.xPil) === 1 ? 0 : Number(item.xTipe_penerima),
-      })),
+    penerima: value.surat.xKepada.map((item) => {
+      const tipePenerima = Number(item.xPil);
 
-      // ...value.surat.tembusan.map((item) => ({
-      //   Xpenerima: Number(item.xPil) === 1 ? item.xTipe_penerimaValue : "",
-      //   Xjns_penerima: 2,
-      //   xTipe_penerima: Number(item.xPil),
-      //   xKode_grup: Number(item.xPil) === 1 ? 0 : Number(item.xTipe_penerima),
-      // })),
-    ],
+      const kodeGrup = tipePenerima === 1 ? 0 : Number(item.xTipe_penerima);
+
+      return {
+        Xpenerima: tipePenerima === 1 ? item.xTipe_penerima : "",
+
+        Xjns_penerima: 1,
+
+        xTipe_penerima:
+          Number.isFinite(tipePenerima) && tipePenerima > 0 ? tipePenerima : 1,
+
+        xKode_grup: Number.isFinite(kodeGrup) && kodeGrup >= 0 ? kodeGrup : 0,
+      };
+    }),
+
+    // penerima: [
+    //   ...value.surat.xKepada.map((item) => ({
+    //     Xpenerima: Number(item.xPil) === 1 ? item.xTipe_penerimaValue : "",
+    //     Xjns_penerima: 1,
+    //     xTipe_penerima: Number(item.xPil),
+    //     xKode_grup: Number(item.xPil) === 1 ? 0 : Number(item.xTipe_penerima),
+    //   })),
+
+    //   // ...value.surat.tembusan.map((item) => ({
+    //   //   Xpenerima: Number(item.xPil) === 1 ? item.xTipe_penerimaValue : "",
+    //   //   Xjns_penerima: 2,
+    //   //   xTipe_penerima: Number(item.xPil),
+    //   //   xKode_grup: Number(item.xPil) === 1 ? 0 : Number(item.xTipe_penerima),
+    //   // })),
+    // ],
   });
 
-  // console.log("ini payload surat : ", payload);
+  console.log("ini payload surat : ", payload);
 
   const suratResult = await api<ApiResponse<SaveSuratResult>>("/surat", {
     method: "POST",
     body: JSON.stringify({ payload }),
+    // body: JSON.stringify(payload),
     headers: {
       "Content-Type": "application/json",
     },

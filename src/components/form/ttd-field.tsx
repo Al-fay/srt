@@ -112,6 +112,9 @@ export function TtdField({
               <div>
                 <ComboboxSimple
                   value={selectedValue}
+                  isSelected={(option) =>
+                    (option as ComboboxOptionTTD).originalValue === row.Xidttd
+                  }
                   onChange={(_, option) => {
                     const selected = option as ComboboxOptionTTD | undefined;
 

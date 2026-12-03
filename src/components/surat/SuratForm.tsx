@@ -26,6 +26,7 @@ import {
   getKodeOptions,
   getKotaOptions,
   getSatuanOptions,
+  getTipeSuratKeluar,
 } from "@/services/options.service";
 import { toast } from "sonner";
 import type { ApiThrownError } from "@/types/api";
@@ -147,6 +148,20 @@ export function SuratForm({ mode, type, initialData, onSubmit }: Props) {
               <FieldGroup>
                 <FieldSet>
                   <FieldGroup>
+                    <form.Field name="surat.xTipe">
+                      {(field) => (
+                        <ComboboxField
+                          field={field}
+                          label="Tipe Surat"
+                          options={[]}
+                          queryKey={["xtipe-options"]}
+                          queryFn={getTipeSuratKeluar}
+                          mapData={(data) => data}
+                          placeholder="Cari tipe..."
+                        />
+                      )}
+                    </form.Field>
+
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                       <form.Field name="surat.xKota">
                         {(field) => (
@@ -461,15 +476,6 @@ export function SuratForm({ mode, type, initialData, onSubmit }: Props) {
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
-                      // <Button
-                      //   size="sm"
-                      //   type="submit"
-                      //   className="cursor-pointer items-center shadow-lg"
-                      //   disabled={isSubmitting}
-                      // >
-                      //   <Save className="size-4" />
-                      //   {isSubmitting ? "Menyimpan..." : "Submit"}
-                      // </Button>
                     )}
                   </form.Subscribe>
                 </Field>

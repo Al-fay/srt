@@ -1,9 +1,17 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Eye, EyeOff, LogOut, PencilIcon } from "lucide-react";
+import {
+  Building2,
+  Eye,
+  EyeOff,
+  Hash,
+  Loader,
+  LogOut,
+  PencilIcon,
+  ShieldCheck,
+} from "lucide-react";
 import { usePageTitle } from "@/lib/use-page-title";
 import {
   Dialog,
@@ -19,7 +27,7 @@ import { FieldError, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useForm } from "@tanstack/react-form";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   changePassword,
@@ -31,6 +39,109 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/profile")({
   component: RouteComponent,
 });
+
+const css = `
+.sisdur-pf-cover {
+  position: relative;
+  overflow: hidden;
+  height: 8rem;
+  background-color: #047857;
+  background-image: linear-gradient(135deg, #065f46 0%, #047857 50%, #16a34a 100%);
+}
+.dark .sisdur-pf-cover {
+  background-color: #064e3b;
+  background-image: linear-gradient(135deg, #022c22 0%, #064e3b 50%, #047857 100%);
+}
+.sisdur-pf-dots {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  opacity: 0.3;
+  background-image: radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.sisdur-pf-circle-a {
+  position: absolute; right: -3rem; top: -4rem; width: 14rem; height: 14rem;
+  border-radius: 9999px; background-color: rgba(255,255,255,0.1);
+}
+.sisdur-pf-circle-b {
+  position: absolute; left: 3rem; bottom: -5rem; width: 11rem; height: 11rem;
+  border-radius: 9999px; background-color: rgba(134,239,172,0.12);
+}
+.sisdur-pf-sheen {
+  position: absolute; left: 0; top: 0; width: 25%; height: 100%;
+  background-image: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), transparent);
+}
+.sisdur-pf-avatar-bg {
+  background-color: #059669;
+  background-image: linear-gradient(135deg, #059669 0%, #047857 55%, #0f766e 100%);
+}
+@keyframes sisdur-pf-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes sisdur-pf-slide-in {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes sisdur-pf-pop {
+  0%   { opacity: 0; transform: scale(0.6); }
+  70%  { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes sisdur-pf-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+@keyframes sisdur-pf-sheen {
+  0%        { transform: translateX(-150%) skewX(-20deg); }
+  55%, 100% { transform: translateX(450%) skewX(-20deg); }
+}
+.sisdur-pf-fade-up  { animation: sisdur-pf-fade-up 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sisdur-pf-slide-in { animation: sisdur-pf-slide-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sisdur-pf-pop      { animation: sisdur-pf-pop 650ms 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sisdur-pf-circle-a { animation: sisdur-pf-float 8s ease-in-out infinite; }
+.sisdur-pf-circle-b { animation: sisdur-pf-float 10s 1s ease-in-out infinite; }
+.sisdur-pf-sheen    { animation: sisdur-pf-sheen 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .sisdur-pf-fade-up, .sisdur-pf-slide-in, .sisdur-pf-pop,
+  .sisdur-pf-circle-a, .sisdur-pf-circle-b, .sisdur-pf-sheen {
+    animation: none !important;
+  }
+}
+`;
+
+const inputClass =
+  "transition-shadow focus-visible:border-emerald-500 focus-visible:ring-emerald-500/30";
+
+function DetailRow({
+  icon,
+  label,
+  value,
+  delay,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  delay: number;
+}) {
+  return (
+    <div
+      className="sisdur-pf-slide-in mb-3 flex items-center rounded-xl border border-slate-200 bg-white p-3 transition-all duration-200 hover:border-emerald-300 hover:shadow-md motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950 dark:hover:border-emerald-800"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          {label}
+        </p>
+        <p className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
+          {value || "-"}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function RouteComponent() {
   usePageTitle("Profile");
@@ -57,14 +168,9 @@ function RouteComponent() {
         toast.success("Password berhasil diubah");
         handleCloseDialog();
       } catch (error: any) {
-        // console.log("Backend Error ", error)
-        // console.log("Response Error ", error.response)
-
         toast.error(error?.message ?? "Terjadi kesalahan");
 
         const details = error.response?.error?.details ?? [];
-
-        // console.log("Details error ", details)
 
         details.forEach((item: any) => {
           formApi.setFieldMeta(item.field, (prev) => ({
@@ -92,7 +198,9 @@ function RouteComponent() {
 
       queryClient.clear();
     } catch (error: any) {
-      toast.error("Logout gagal", error);
+      toast.error("Logout gagal", {
+        description: error?.message || "Terjadi kesalahan saat logout",
+      });
     } finally {
       queryClient.removeQueries({
         queryKey: ["me"],
@@ -123,94 +231,184 @@ function RouteComponent() {
     : "U";
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <Card className="w-full max-w-2xl overflow-hidden shadow-xl">
+        <div className="h-32 animate-pulse bg-emerald-100 dark:bg-emerald-950" />
+        <CardContent className="p-6">
+          <div className="-mt-16 mb-4 flex justify-center">
+            <div className="h-28 w-28 animate-pulse rounded-full border-4 border-white bg-slate-200 dark:border-slate-950 dark:bg-slate-800" />
+          </div>
+          <div className="mx-auto mb-2 h-5 w-48 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="mx-auto mb-6 h-4 w-32 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-16 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" />
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
-    <Card className="w-full max-w-2xl overflow-hidden shadow-xl">
-      <CardHeader className="border-b px-4 py-4 sm:px-6">
-        <CardTitle className="text-xl font-bold sm:text-2xl">
-          My Profile
-        </CardTitle>
-      </CardHeader>
+    <Card className="w-full max-w-2xl overflow-hidden border-0 shadow-xl">
+      <style>{css}</style>
 
-      <CardContent className="grid min-w-0 gap-6 p-4 sm:p-6 md:grid-cols-2 md:gap-8 md:p-8">
-        {/* PROFILE */}
-        <div className="flex min-w-0 flex-col items-center gap-5">
-          <Avatar className="h-24 w-24 sm:h-28 sm:w-28">
-            <AvatarFallback className="text-2xl text-primary bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 font-semibold text-white text-shadow-xs sm:text-3xl">
-              {initial}
-            </AvatarFallback>
-          </Avatar>
+      {/* Cover */}
+      <div className="sisdur-pf-cover" aria-hidden="true">
+        <div className="sisdur-pf-dots" />
+        <div className="sisdur-pf-circle-a" />
+        <div className="sisdur-pf-circle-b" />
+        <div className="sisdur-pf-sheen" />
+      </div>
 
-          <div className="max-w-full min-w-0 text-center">
-            <h2 className="truncate text-lg font-semibold sm:text-xl">
+      <CardContent className="min-w-0 p-4 pt-0 sm:p-6 sm:pt-0 md:p-8 md:pt-0">
+        <div className="-mt-14 mb-6 flex flex-col items-center text-center">
+          <div className="sisdur-pf-pop">
+            <Avatar className="h-28 w-28 border-4 border-white shadow-lg dark:border-slate-950">
+              <AvatarFallback className="sisdur-pf-avatar-bg text-3xl font-semibold text-white">
+                {initial}
+              </AvatarFallback>
+            </Avatar>
+          </div>
+
+          <div
+            className="sisdur-pf-fade-up mt-4 max-w-full min-w-0"
+            style={{ animationDelay: "250ms" }}
+          >
+            <h2 className="truncate text-xl font-bold tracking-tight">
               {user?.pass_name?.toLocaleUpperCase()}
             </h2>
 
-            <p className="truncate text-sm text-muted-foreground mb-5">
+            <p className="mb-3 truncate text-sm text-muted-foreground">
               {user?.pass_id}
             </p>
 
             <span
-              className={`inline-block rounded-full px-2 py-1 text-xs font-medium whitespace-nowrap ${
+              className={`inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${
                 user?.aktiv
-                  ? "bg-green-100 text-green-700"
-                  : "bg-red-100 text-red-700"
+                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                  : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
               }`}
             >
+              <span className="relative mr-2 flex h-2 w-2" aria-hidden="true">
+                {user?.aktiv && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none" />
+                )}
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    user?.aktiv ? "bg-green-500" : "bg-red-500"
+                  }`}
+                />
+              </span>
               {user?.aktiv ? "Aktif" : "Tidak Aktif"}
             </span>
           </div>
+        </div>
 
-          <div className="flex w-full min-w-0 flex-col gap-3">
-            <Dialog
-              open={open}
-              onOpenChange={(value) => {
-                if (!value) {
-                  handleCloseDialog();
-                } else {
-                  handleOpenDialog();
-                }
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full min-w-0 cursor-pointer gap-2"
-                >
-                  <PencilIcon size={18} />
-                  Ubah Password
-                </Button>
-              </DialogTrigger>
+        {/* Detail user */}
+        <div className="mb-3">
+          <DetailRow
+            icon={<Hash className="h-5 w-5" aria-hidden="true" />}
+            label="NIP/NIK"
+            value={user?.nip}
+            delay={350}
+          />
+          <DetailRow
+            icon={<Building2 className="h-5 w-5" aria-hidden="true" />}
+            label="Kantor"
+            value={
+              user?.wil_code || user?.wil_ket
+                ? `${user?.wil_code ?? ""} | ${user?.wil_ket?.toUpperCase() ?? ""}`
+                : ""
+            }
+            delay={430}
+          />
+          <DetailRow
+            icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+            label="Level User"
+            value={user?.lv_user}
+            delay={510}
+          />
+        </div>
 
-              <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    form.handleSubmit();
-                  }}
-                >
-                  <DialogHeader className="mb-3">
-                    <DialogTitle>Edit password</DialogTitle>
-                    <DialogDescription>
-                      Lakukan perubahan pada password Anda di sini. Klik simpan
-                      setelah selesai.
-                    </DialogDescription>
-                  </DialogHeader>
+        {/* Aksi */}
+        <div
+          className="sisdur-pf-fade-up grid gap-3 sm:grid-cols-2"
+          style={{ animationDelay: "600ms" }}
+        >
+          <Dialog
+            open={open}
+            onOpenChange={(value) => {
+              if (!value) {
+                handleCloseDialog();
+              } else {
+                handleOpenDialog();
+              }
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full min-w-0 cursor-pointer border-emerald-600 text-emerald-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-50 hover:text-emerald-800 motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-emerald-700 dark:text-emerald-400 dark:hover:bg-emerald-950"
+              >
+                <PencilIcon size={18} className="mr-2" aria-hidden="true" />
+                Ubah Password
+              </Button>
+            </DialogTrigger>
 
-                  <FieldGroup>
-                    <form.Field name="xpass_id">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name}>Mail</Label>
+            <DialogContent className="w-[calc(100%-2rem)] max-w-sm">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  form.handleSubmit();
+                }}
+              >
+                <DialogHeader className="mb-3">
+                  <DialogTitle>Edit password</DialogTitle>
+                  <DialogDescription>
+                    Lakukan perubahan pada password Anda di sini. Klik simpan
+                    setelah selesai.
+                  </DialogDescription>
+                </DialogHeader>
+
+                <FieldGroup>
+                  <form.Field name="xpass_id">
+                    {(field) => (
+                      <div className="grid gap-2">
+                        <Label htmlFor={field.name}>Mail</Label>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          type="text"
+                          className="bg-slate-50 dark:bg-slate-900"
+                          placeholder="Masukkan mail"
+                          value={field.state.value}
+                          onBlur={field.handleBlur}
+                          onChange={(e) => field.handleChange(e.target.value)}
+                          onCopy={(e) => e.preventDefault()}
+                          onCut={(e) => e.preventDefault()}
+                          onPaste={(e) => e.preventDefault()}
+                          onDragStart={(e) => e.preventDefault()}
+                          readOnly
+                        />
+                        <FieldError>
+                          {field.state.meta.errorMap.onSubmit}
+                        </FieldError>
+                      </div>
+                    )}
+                  </form.Field>
+
+                  <form.Field name="xpass_wd">
+                    {(field) => (
+                      <div className="grid gap-2">
+                        <Label htmlFor={field.name}>Password</Label>
+
+                        <div className="relative">
                           <Input
                             id={field.name}
                             name={field.name}
-                            type="text"
-                            className="shadow-xl"
-                            placeholder="Masukkan mail"
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            className={`${inputClass} pr-11`}
+                            placeholder="Masukkan password"
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
@@ -218,179 +416,119 @@ function RouteComponent() {
                             onCut={(e) => e.preventDefault()}
                             onPaste={(e) => e.preventDefault()}
                             onDragStart={(e) => e.preventDefault()}
-                            readOnly
                           />
-                          <FieldError>
-                            {field.state.meta.errorMap.onSubmit}
-                          </FieldError>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-emerald-700"
+                            aria-label={
+                              showPassword
+                                ? "Sembunyikan password"
+                                : "Tampilkan password"
+                            }
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </Button>
                         </div>
-                      )}
-                    </form.Field>
 
-                    <form.Field name="xpass_wd">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name}>Password</Label>
+                        <FieldError>
+                          {field.state.meta.errorMap.onSubmit}
+                        </FieldError>
+                      </div>
+                    )}
+                  </form.Field>
 
-                          <div className="relative gap-2">
-                            <Input
-                              id={field.name}
-                              name={field.name}
-                              type={showPassword ? "text" : "password"}
-                              autoComplete="new-password"
-                              className="shadow-xl"
-                              placeholder="Masukkan password"
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              onChange={(e) =>
-                                field.handleChange(e.target.value)
-                              }
-                              onCopy={(e) => e.preventDefault()}
-                              onCut={(e) => e.preventDefault()}
-                              onPaste={(e) => e.preventDefault()}
-                              onDragStart={(e) => e.preventDefault()}
-                            />
-                            <FieldError>
-                              {field.state.meta.errorMap.onSubmit}
-                            </FieldError>
+                  <form.Field name="xcpass_wd">
+                    {(field) => (
+                      <div className="grid gap-2">
+                        <Label htmlFor={field.name}>Konfirmasi Password</Label>
 
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
-                              aria-label={
-                                showPassword
-                                  ? "Sembunyikan password"
-                                  : "Tampilkan password"
-                              }
-                            >
-                              {showPassword ? (
-                                <EyeOff className="h-4 w-4" />
-                              ) : (
-                                <Eye className="h-4 w-4" />
-                              )}
-                            </Button>
-                          </div>
+                        <div className="relative">
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            type={showConfirmPassword ? "text" : "password"}
+                            className={`${inputClass} pr-11`}
+                            value={field.state.value}
+                            onBlur={field.handleBlur}
+                            placeholder="Masukkan konfirmasi password"
+                            onChange={(e) => field.handleChange(e.target.value)}
+                          />
+
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() =>
+                              setShowConfirmPassword((prev) => !prev)
+                            }
+                            className="absolute right-0 top-0 h-full px-3 text-muted-foreground hover:bg-transparent hover:text-emerald-700"
+                            aria-label={
+                              showConfirmPassword
+                                ? "Sembunyikan konfirmasi password"
+                                : "Tampilkan konfirmasi password"
+                            }
+                          >
+                            {showConfirmPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </Button>
                         </div>
-                      )}
-                    </form.Field>
 
-                    <form.Field name="xcpass_wd">
-                      {(field) => (
-                        <div className="grid gap-2">
-                          <Label htmlFor={field.name}>
-                            Konfirmasi Password
-                          </Label>
+                        <FieldError>
+                          {field.state.meta.errorMap.onSubmit}
+                        </FieldError>
+                      </div>
+                    )}
+                  </form.Field>
+                </FieldGroup>
 
-                          <div className="relative">
-                            <Input
-                              id={field.name}
-                              name={field.name}
-                              type={showConfirmPassword ? "text" : "password"}
-                              value={field.state.value}
-                              onBlur={field.handleBlur}
-                              placeholder="Masukkan konfirmasi password"
-                              onChange={(e) =>
-                                field.handleChange(e.target.value)
-                              }
-                            />
-
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              onClick={() =>
-                                setShowConfirmPassword((prev) => !prev)
-                              }
-                              className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
-                              aria-label={
-                                showPassword
-                                  ? "Sembunyikan password"
-                                  : "Tampilkan password"
-                              }
-                            >
-                              {showConfirmPassword ? (
-                                <EyeOff className="h-4 w-4" />
-                              ) : (
-                                <Eye className="h-4 w-4" />
-                              )}
-                            </Button>
-                          </div>
-
-                          <FieldError>
-                            {field.state.meta.errorMap.onSubmit}
-                          </FieldError>
-                        </div>
-                      )}
-                    </form.Field>
-                  </FieldGroup>
-
-                  <DialogFooter className="mt-3 flex-col-reverse gap-2 sm:flex-row">
-                    <DialogClose asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full sm:w-auto"
-                        onClick={handleCloseDialog}
-                      >
-                        Batal
-                      </Button>
-                    </DialogClose>
-
+                <DialogFooter className="mt-4 flex-col-reverse sm:flex-row">
+                  <DialogClose asChild>
                     <Button
-                      type="submit"
-                      className="w-full cursor-pointer sm:w-auto"
+                      type="button"
+                      variant="outline"
+                      className="mt-2 w-full sm:mr-2 sm:mt-0 sm:w-auto"
+                      onClick={handleCloseDialog}
                     >
-                      Simpan
+                      Batal
                     </Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
+                  </DialogClose>
 
-            <Button
-              variant="destructive"
-              className="w-full cursor-pointer gap-2"
-              onClick={handleSignOut}
-            >
-              <LogOut size={18} />
-              Logout
-            </Button>
-          </div>
-        </div>
+                  <form.Subscribe selector={(state) => state.isSubmitting}>
+                    {(isSubmitting) => (
+                      <Button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 sm:w-auto"
+                      >
+                        {isSubmitting ? (
+                          <Loader className="h-5 w-5 animate-spin" />
+                        ) : (
+                          "Simpan"
+                        )}
+                      </Button>
+                    )}
+                  </form.Subscribe>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
 
-        {/* USER DETAIL */}
-        <div className="w-full min-w-0 overflow-hidden">
-          <Table className="w-full table-fixed">
-            <TableBody>
-              <TableRow className="border-0">
-                <TableCell className="w-[35%] px-2 py-2 font-medium sm:w-[30%] sm:px-4">
-                  NIP/NIK
-                </TableCell>
-                <TableCell className="px-2 py-2 wrap-break-word sm:px-4">
-                  {user?.nip}
-                </TableCell>
-              </TableRow>
-
-              <TableRow className="border-0">
-                <TableCell className="px-2 py-2 font-medium sm:px-4">
-                  Kantor
-                </TableCell>
-                <TableCell className="px-2 py-2 wrap-break-word sm:px-4">
-                  {user?.wil_code} | {user?.wil_ket?.toUpperCase()}
-                </TableCell>
-              </TableRow>
-
-              <TableRow className="border-0">
-                <TableCell className="px-2 py-2 font-medium sm:px-4">
-                  Level User
-                </TableCell>
-                <TableCell className="px-2 py-2 wrap-break-word sm:px-4">
-                  {user?.lv_user}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          <Button
+            variant="destructive"
+            className="w-full cursor-pointer transition-all duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:transform-none"
+            onClick={handleSignOut}
+          >
+            <LogOut size={18} className="mr-2" aria-hidden="true" />
+            Logout
+          </Button>
         </div>
       </CardContent>
     </Card>

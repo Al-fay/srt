@@ -40,3 +40,11 @@ export async function getJenisPenerima() {
 
   return response.data;
 }
+
+export async function getUserGrupDisplay() {
+  const response = await api<ApiResponse<ComboboxOption[]>>(
+    "/surat/jenispenerima?xPil=2",
+  );
+
+  return response.data.filter((item) => String(item.value) !== "99");
+}

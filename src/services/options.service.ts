@@ -2,6 +2,13 @@ import type { ComboboxOption } from "@/components/form/combobox-field";
 import { api } from "@/lib/api";
 import type ApiResponse from "@/types/api";
 
+export async function getTipeSuratKeluar() {
+  const response =
+    await api<ApiResponse<ComboboxOption[]>>("/param/tipeskeluar");
+
+  return response.data;
+}
+
 export async function getBulanOptions() {
   const response = await api<ApiResponse<ComboboxOption[]>>("/param/months");
 

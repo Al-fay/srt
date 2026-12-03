@@ -122,7 +122,7 @@ export function RecipientField({ field, label }: Props) {
             onChange={(value, option) => {
               updateRow(index, {
                 xTipe_penerima: value,
-                xTipe_penerimaValue: option?.label ?? value,
+                xTipe_penerimaValue: option?.label ?? "",
               });
             }}
             queryKey={["jenis-penerima", row.xPil ?? ""]}

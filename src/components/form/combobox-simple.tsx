@@ -28,6 +28,7 @@ type Props = {
   queryKey?: string[];
   queryFn?: () => Promise<ComboboxOption[]>;
   allowCustom?: boolean;
+  isSelected?: (option: ComboboxOption) => boolean;
 };
 
 export function ComboboxSimple({
@@ -39,6 +40,7 @@ export function ComboboxSimple({
   queryKey,
   queryFn,
   allowCustom = false,
+  isSelected,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -156,22 +158,18 @@ export function ComboboxSimple({
 
                 <ScrollArea className="h-32">
                   <CommandGroup>
-                    {finalOptions.map((option) => (
+                    {finalOptions.map((option, index) => (
                       <CommandItem
-                        key={option.value}
-                        value={option.value}
+                        key={`${option.value}-${index}`}
+                        value={`${option.value}-${index}`}
                         keywords={[option.label]}
                         disabled={disabled}
-                        onSelect={(currentValue) => {
+                        onSelect={() => {
                           if (disabled) return;
 
-                          const selectedOption = finalOptions.find(
-                            (option) => option.value === currentValue,
-                          );
-
                           onChange(
-                            currentValue === value ? "" : currentValue,
-                            selectedOption,
+                            option.value === value ? "" : option.value,
+                            option,
                           );
 
                           setOpen(false);
@@ -181,7 +179,11 @@ export function ComboboxSimple({
                         <Check
                           className={cn(
                             "mr-2 h-4 w-4",
-                            value === option.value
+                            (
+                              isSelected
+                                ? isSelected(option)
+                                : value === option.value
+                            )
                               ? "opacity-100"
                               : "opacity-0",
                           )}

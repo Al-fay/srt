@@ -1,0 +1,54 @@
+Options -Indexes
+DirectoryIndex index.html
+
+# RewriteEngine On
+# RewriteCond %{HTTPS} !=on
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /surat/
+
+    # Block hidden files and folders (.env, .git, etc.)
+    RewriteRule "(^|/)\." - [F,L]
+
+    # Block common sensitive files
+    RewriteRule (^|/)(package(-lock)?\.json|yarn\.lock|pnpm-lock\.yaml|vite\.config\.[^/]+|tsconfig[^/]*\.json|composer\.(json|lock)|phpunit\.xml)$ - [F,L,NC]
+
+    # Block backup and configuration files
+    RewriteRule \.(bak|backup|old|orig|save|swp|sql|log|ini|conf)$ - [F,L,NC]
+
+    # React SPA fallback: route non-file requests to index.html
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Cross-Origin-Opener-Policy "same-origin"
+
+    # Enable only after confirming the entire site uses HTTPS
+    # Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
+
+<IfModule mod_negotiation.c>
+    Options -MultiViews
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    ExpiresByType text/html "access plus 0 seconds"
+    ExpiresByType text/css "access plus 1 year"
+    ExpiresByType text/javascript "access plus 1 year"
+    ExpiresByType application/javascript "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>

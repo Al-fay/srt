@@ -6,14 +6,6 @@ import {
 } from "@tanstack/react-table";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "./ui/pagination";
-import {
   Select,
   SelectContent,
   SelectGroup,
@@ -21,9 +13,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Field, FieldLabel } from "./ui/field";
-import { Input } from "./ui/input";
-import { Search, ArrowUp, ArrowDown, ChevronsUpDown } from "lucide-react";
+import {
+  Search,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUpDown,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+  Inbox,
+  AlertCircle,
+} from "lucide-react";
 import {
   useEffect,
   useMemo,
@@ -33,7 +33,6 @@ import {
   useRef,
 } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { Button } from "./ui/button";
 import { Calendar } from "./ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { DateRange } from "react-day-picker";
@@ -162,6 +161,40 @@ function readUrlParam(key: string, fallback: string): string {
   return new URLSearchParams(window.location.search).get(key) ?? fallback;
 }
 
+const formatDisplayDate = (date: Date) =>
+  date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+/** 1 … 4 5 6 … 20 — jumlah item relatif konstan agar layout tidak melompat */
+function getPageItems(page: number, count: number): (number | string)[] {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+
+  const start = Math.max(2, Math.min(page - 1, count - 4));
+  const end = Math.min(count - 1, Math.max(page + 1, 5));
+
+  const items: (number | string)[] = [1];
+  if (start > 2) items.push("ellipsis-left");
+  for (let p = start; p <= end; p++) items.push(p);
+  if (end < count - 1) items.push("ellipsis-right");
+  items.push(count);
+
+  return items;
+}
+
+// Catatan Chrome 80: hindari `gap-*` pada flex, `inset-*`, `aspect-*`, dan
+// varian `focus-visible:` (rule-nya dibuang di browser lama, ring fokus hilang).
+const focusRing = "focus:outline-none focus:ring-2 focus:ring-ring/40";
+
+const btnClass = `inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-sm shadow-sm transition-colors hover:bg-muted ${focusRing}`;
+
+const pageBtnClass = `inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-md border px-2.5 text-sm tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+
+const pageBtnIdle =
+  "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground";
+
 export function DataTable<TData>({
   columns,
   className,
@@ -197,6 +230,7 @@ export function DataTable<TData>({
   const [total, setTotal] = useState<number>(staticData?.length ?? 0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const didMount = useRef(false);
   const [page, setPage] = useState(
     () => Number(readUrlParam(keys.page, "1")) || 1,
@@ -454,8 +488,6 @@ export function DataTable<TData>({
         }
       } catch (err) {
         if (!isCancelled && (err as Error).name !== "AbortError") {
-          console.error("DataTable error:", err);
-
           setErrorMsg(
             (err as Error).message || "Terjadi kesalahan saat mengambil data.",
           );
@@ -489,6 +521,7 @@ export function DataTable<TData>({
     apiUrl,
     fetcher,
     refreshTrigger,
+    reloadKey,
   ]);
 
   useEffect(() => {
@@ -583,14 +616,10 @@ export function DataTable<TData>({
   }, [stickyColumns, data, numberedColumns]);
 
   const pageCount = Math.max(1, Math.ceil(total / limit));
-
-  const pageNumbers = useMemo(() => {
-    const pages: number[] = [];
-    const start = Math.max(1, page - 1);
-    const end = Math.min(pageCount, page + 1);
-    for (let p = start; p <= end; p++) pages.push(p);
-    return pages;
-  }, [page, pageCount]);
+  const pageItems = useMemo(
+    () => getPageItems(page, pageCount),
+    [page, pageCount],
+  );
 
   const getRowColorClass = useCallback(
     (row: TData) => {
@@ -601,22 +630,36 @@ export function DataTable<TData>({
     [rowColorOptions],
   );
 
+  const rangeFrom = total === 0 ? 0 : (page - 1) * limit + 1;
+  const rangeTo = Math.min(total, page * limit);
+  const selectedCount = Object.keys(rowSelection).length;
+  const infoText = isDynamic
+    ? `Menampilkan ${rangeFrom}–${rangeTo} dari ${total} data`
+    : `${total} data`;
+
+  const hasToolbar = searchFeature || dateRangeFeature || filters.length > 0;
+  const isRefreshing = loading && initialized;
+
   return (
-    <div className={`isolate ${className ?? ""}`}>
-      {(searchFeature || dateRangeFeature || filters.length > 0) && (
-        <div className="mb-3 flex flex-col-reverse gap-3 md:flex-row md:flex-wrap md:items-center">
+    <div className={`isolate min-w-0 ${className ?? ""}`}>
+      {hasToolbar && (
+        <div className="-m-1.5 mb-1.5 flex flex-wrap items-center [&>*]:m-1.5">
           {dateRangeFeature && (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <div className="flex w-full items-center space-x-2 sm:w-auto">
               <Popover open={fromOpen} onOpenChange={setFromOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start font-normal shadow-xl sm:w-auto"
+                  <button
+                    type="button"
+                    className={`${btnClass} ${dateRange?.from ? "" : "text-muted-foreground"}`}
                   >
+                    <CalendarDays
+                      className="mr-2 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     {dateRange?.from
-                      ? dateRange.from.toLocaleDateString()
+                      ? formatDisplayDate(dateRange.from)
                       : "Tanggal awal"}
-                  </Button>
+                  </button>
                 </PopoverTrigger>
                 <PopoverContent
                   className="w-auto overflow-hidden p-0"
@@ -638,20 +681,22 @@ export function DataTable<TData>({
                 </PopoverContent>
               </Popover>
 
-              <span className="text-center text-sm text-muted-foreground sm:mx-1">
-                s/d
-              </span>
+              <span className="text-sm text-muted-foreground">s/d</span>
 
               <Popover open={toOpen} onOpenChange={setToOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full justify-start font-normal shadow-xl sm:w-auto"
+                  <button
+                    type="button"
+                    className={`${btnClass} ${dateRange?.to ? "" : "text-muted-foreground"}`}
                   >
+                    <CalendarDays
+                      className="mr-2 h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     {dateRange?.to
-                      ? dateRange.to.toLocaleDateString()
+                      ? formatDisplayDate(dateRange.to)
                       : "Tanggal akhir"}
-                  </Button>
+                  </button>
                 </PopoverTrigger>
                 <PopoverContent
                   className="w-auto overflow-hidden p-0"
@@ -676,15 +721,23 @@ export function DataTable<TData>({
           )}
 
           {filters.map((f) => (
-            <Field key={f.key} orientation="horizontal" className="w-fit">
-              <FieldLabel htmlFor={`filter-${f.key}`}>{f.label}</FieldLabel>
+            <div key={f.key} className="flex items-center space-x-2">
+              <label
+                htmlFor={`filter-${f.key}`}
+                className="text-sm text-muted-foreground"
+              >
+                {f.label}
+              </label>
               <Select
                 value={filterValues[f.key] ?? "__all__"}
                 onValueChange={(v) =>
                   setFilterValue(f.key, v === "__all__" ? "" : v)
                 }
               >
-                <SelectTrigger className="w-40" id={`filter-${f.key}`}>
+                <SelectTrigger
+                  id={`filter-${f.key}`}
+                  className="h-9 w-auto min-w-[9.5rem]"
+                >
                   <SelectValue placeholder={f.placeholder ?? "Semua"} />
                 </SelectTrigger>
                 <SelectContent align="start">
@@ -700,16 +753,20 @@ export function DataTable<TData>({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-            </Field>
+            </div>
           ))}
 
           {searchFeature && (
-            <div className="relative w-full md:ml-auto md:w-64">
-              <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-500" />
-              <Input
+            <div className="relative w-full sm:ml-auto sm:w-64">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -mt-2 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
                 type="search"
                 placeholder={searchPlaceholder}
-                className="pl-10 shadow-xl"
+                aria-label={searchPlaceholder}
+                className={`h-9 w-full appearance-none rounded-md border border-input bg-background pl-9 pr-3 text-sm shadow-sm transition-shadow placeholder:text-muted-foreground focus:border-ring ${focusRing}`}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
               />
@@ -718,17 +775,24 @@ export function DataTable<TData>({
         </div>
       )}
 
-      <div className="relative min-w-0 overflow-x-auto rounded-lg border">
-        {showSkeleton ? (
-          <TableSkeleton columns={numberedColumns.length} rows={limit} />
-        ) : (
-          <>
-            {loading && (
-              <div className="pointer-events-none absolute inset-0 z-10 bg-background/30" />
-            )}
+      <div className="relative overflow-hidden rounded-xl border bg-background shadow-sm">
+        {isRefreshing && (
+          <div
+            role="progressbar"
+            aria-label="Memuat data"
+            className="absolute left-0 right-0 top-0 z-[3] h-0.5 animate-pulse bg-primary"
+          />
+        )}
 
-            <table className="w-full border-collapse">
-              <thead className="bg-gray-100 dark:bg-background">
+        <div className="min-w-0 overflow-x-auto">
+          {showSkeleton ? (
+            <TableSkeleton columns={numberedColumns.length} rows={limit} />
+          ) : (
+            <table
+              className="w-full border-separate border-spacing-0 text-sm"
+              aria-busy={loading}
+            >
+              <thead>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
@@ -738,42 +802,63 @@ export function DataTable<TData>({
                       const isSticky = stickyColumns?.includes(
                         header.column.id,
                       );
+                      const colId = header.column.id;
 
                       return (
                         <th
                           key={header.id}
                           ref={(el) => {
-                            if (isSticky) thRefs.current[header.column.id] = el;
+                            if (isSticky) thRefs.current[colId] = el;
                           }}
+                          aria-sort={
+                            sortDir === "asc"
+                              ? "ascending"
+                              : sortDir === "desc"
+                                ? "descending"
+                                : canSort
+                                  ? "none"
+                                  : undefined
+                          }
                           style={
                             isSticky
-                              ? {
-                                  position: "sticky",
-                                  left: stickyLeft[header.column.id] ?? 0,
-                                  zIndex: 2,
-                                }
+                              ? { left: stickyLeft[colId] ?? 0 }
                               : undefined
                           }
-                          className={`border-b px-4 py-1 text-left font-semibold ${
-                            isSticky ? "bg-gray-100 dark:bg-background" : ""
+                          className={`whitespace-nowrap border-b bg-muted px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground ${
+                            colId === "number" ? "w-14" : ""
+                          } ${colId === "select" ? "w-11" : ""} ${
+                            isSticky ? "sticky z-[2]" : ""
                           }`}
                         >
                           {header.isPlaceholder ? null : canSort ? (
                             <button
                               type="button"
-                              className="flex items-center gap-1.5 select-none"
                               onClick={header.column.getToggleSortingHandler()}
+                              className={`group -mx-1 inline-flex select-none items-center rounded px-1 uppercase tracking-wider hover:text-foreground ${focusRing} ${
+                                sortDir ? "text-foreground" : ""
+                              }`}
                             >
-                              {flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
+                              <span>
+                                {flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext(),
+                                )}
+                              </span>
                               {sortDir === "asc" ? (
-                                <ArrowUp className="h-3.5 w-3.5" />
+                                <ArrowUp
+                                  className="ml-1.5 h-3.5 w-3.5 text-primary"
+                                  aria-hidden="true"
+                                />
                               ) : sortDir === "desc" ? (
-                                <ArrowDown className="h-3.5 w-3.5" />
+                                <ArrowDown
+                                  className="ml-1.5 h-3.5 w-3.5 text-primary"
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <ChevronsUpDown className="h-3.5 w-3.5 text-gray-400" />
+                                <ChevronsUpDown
+                                  className="ml-1.5 h-3.5 w-3.5 opacity-40 transition-opacity group-hover:opacity-100"
+                                  aria-hidden="true"
+                                />
                               )}
                             </button>
                           ) : (
@@ -789,163 +874,195 @@ export function DataTable<TData>({
                 ))}
               </thead>
 
-              <tbody>
+              <tbody
+                className={`[&>tr:last-child>td]:border-b-0 ${
+                  isRefreshing ? "opacity-60 transition-opacity" : ""
+                }`}
+              >
                 {errorMsg ? (
                   <tr>
-                    <td
-                      colSpan={numberedColumns.length}
-                      className="py-6 text-center text-red-500 whitespace-pre-line"
-                    >
-                      {errorMsg}
-                    </td>
-                  </tr>
-                ) : loading ? (
-                  <tr>
-                    <td
-                      colSpan={numberedColumns.length}
-                      className="py-6 text-center text-muted-foreground"
-                    >
-                      Memuat data...
+                    <td colSpan={numberedColumns.length} className="px-4">
+                      <div
+                        role="alert"
+                        className="flex flex-col items-center whitespace-pre-line py-12 text-center text-destructive"
+                      >
+                        <AlertCircle
+                          className="mb-2 h-7 w-7 opacity-80"
+                          aria-hidden="true"
+                        />
+                        {errorMsg}
+                        {isDynamic && (
+                          <button
+                            type="button"
+                            onClick={() => setReloadKey((k) => k + 1)}
+                            className={`mt-3 rounded-md border px-3 py-1 text-xs text-foreground transition-colors hover:bg-muted ${focusRing}`}
+                          >
+                            Coba lagi
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ) : table.getRowModel().rows.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <tr
-                      key={row.id}
-                      className={`transition-colors ${
-                        getRowColorClass(row.original) ||
-                        "hover:bg-gray-200 dark:hover:bg-background"
-                      }`}
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        const isSticky = stickyColumns?.includes(
-                          cell.column.id,
-                        );
+                  table.getRowModel().rows.map((row) => {
+                    const colorClass = getRowColorClass(row.original);
 
-                        return (
-                          <td
-                            key={cell.id}
-                            style={
-                              isSticky
-                                ? {
-                                    position: "sticky",
-                                    left: stickyLeft[cell.column.id] ?? 0,
-                                    zIndex: 1,
-                                  }
-                                : undefined
-                            }
-                            className={`border-b px-4 py-1 ${
-                              isSticky ? "bg-white dark:bg-background" : ""
-                            }`}
-                          >
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))
+                    return (
+                      <tr
+                        key={row.id}
+                        className={`transition-colors ${
+                          colorClass || "bg-background hover:bg-muted"
+                        }`}
+                      >
+                        {row.getVisibleCells().map((cell) => {
+                          const colId = cell.column.id;
+                          const isSticky = stickyColumns?.includes(colId);
+
+                          return (
+                            <td
+                              key={cell.id}
+                              style={
+                                isSticky
+                                  ? { left: stickyLeft[colId] ?? 0 }
+                                  : undefined
+                              }
+                              className={`border-b bg-inherit px-4 py-3 ${
+                                colId === "number"
+                                  ? "w-14 tabular-nums text-muted-foreground"
+                                  : ""
+                              } ${colId === "select" ? "w-11" : ""} ${
+                                isSticky ? "sticky z-[1]" : ""
+                              }`}
+                            >
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr>
-                    <td
-                      colSpan={numberedColumns.length}
-                      className="py-6 text-center text-gray-500"
-                    >
-                      Tidak ada data
+                    <td colSpan={numberedColumns.length} className="px-4">
+                      <div className="flex flex-col items-center py-12 text-center text-muted-foreground">
+                        <Inbox
+                          className="mb-2 h-7 w-7 opacity-70"
+                          aria-hidden="true"
+                        />
+                        Tidak ada data
+                      </div>
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
-      <div className="my-3 flex flex-col md:flex-row md:items-center gap-4 lg:justify-between">
-        {rowsPerPageFeature && (
-          <div className="w-fit">
-            <Field orientation="horizontal">
-              <FieldLabel htmlFor="select-rows-per-page">
-                Jumlah baris per halaman
-              </FieldLabel>
+      {(rowsPerPageFeature || paginationFeature) && (
+        <div className="-m-1.5 mt-1.5 flex flex-wrap items-center justify-between [&>*]:m-1.5">
+          <div className="flex items-center space-x-2">
+            {rowsPerPageFeature && (
+              <>
+                <label
+                  htmlFor="select-rows-per-page"
+                  className="text-sm text-muted-foreground"
+                >
+                  Baris per halaman
+                </label>
+                <Select
+                  value={String(limit)}
+                  onValueChange={(v) => {
+                    setLimit(Number(v));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger id="select-rows-per-page" className="h-9 w-20">
+                    <SelectValue />
+                  </SelectTrigger>
 
-              <Select
-                value={String(limit)}
-                onValueChange={(v) => {
-                  setLimit(Number(v));
-                  setPage(1);
-                }}
+                  <SelectContent align="start">
+                    <SelectGroup>
+                      {pageSizeOptions.map((size) => (
+                        <SelectItem key={size} value={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </>
+            )}
+            <span
+              className="pl-2 text-sm text-muted-foreground"
+              aria-live="polite"
+            >
+              {infoText}
+              {rowSelectionFeature && selectedCount > 0
+                ? ` · ${selectedCount} dipilih`
+                : ""}
+            </span>
+          </div>
+
+          {paginationFeature && (
+            <nav
+              className="flex items-center space-x-1"
+              aria-label="Navigasi halaman"
+            >
+              <button
+                type="button"
+                aria-label="Halaman sebelumnya"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className={`${pageBtnClass} ${pageBtnIdle} disabled:hover:bg-transparent`}
               >
-                <SelectTrigger className="w-15" id="select-rows-per-page">
-                  <SelectValue />
-                </SelectTrigger>
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
 
-                <SelectContent align="start">
-                  <SelectGroup>
-                    {pageSizeOptions.map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-        )}
+              {pageItems.map((item) =>
+                typeof item === "string" ? (
+                  <span
+                    key={item}
+                    aria-hidden="true"
+                    className="min-w-[1.5rem] text-center text-muted-foreground"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-label={`Halaman ${item}`}
+                    aria-current={item === page ? "page" : undefined}
+                    onClick={() => setPage(item)}
+                    className={`${pageBtnClass} ${
+                      item === page
+                        ? "border-primary bg-primary/10 font-semibold text-primary"
+                        : pageBtnIdle
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
 
-        {paginationFeature && (
-          <div>
-            <Pagination className="md:ml-auto md:w-auto">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setPage((p) => Math.max(1, p - 1));
-                    }}
-                    className={
-                      page <= 1 ? "pointer-events-none opacity-50" : ""
-                    }
-                  />
-                </PaginationItem>
-
-                {pageNumbers.map((p) => (
-                  <PaginationItem key={p}>
-                    <PaginationLink
-                      href="#"
-                      isActive={p === page}
-                      className={p === page ? "border-purple-500" : ""}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setPage(p);
-                      }}
-                    >
-                      {p}
-                    </PaginationLink>
-                  </PaginationItem>
-                ))}
-
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setPage((p) => Math.min(pageCount, p + 1));
-                    }}
-                    className={
-                      page >= pageCount ? "pointer-events-none opacity-50" : ""
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          </div>
-        )}
-      </div>
+              <button
+                type="button"
+                aria-label="Halaman berikutnya"
+                disabled={page >= pageCount}
+                onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                className={`${pageBtnClass} ${pageBtnIdle} disabled:hover:bg-transparent`}
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -5,7 +5,7 @@ export const defaultSurat: SuratFormData = {
     xNo_srt: "",
     xKota: "",
     xNo_thn: new Date(),
-
+    xTipe: "",
     xNo_bag: "",
     xNo_kode: "",
     xNo_bln: "",

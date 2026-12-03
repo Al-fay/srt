@@ -1,14 +1,7 @@
 import {
   Home,
   FileText,
-  Inbox,
-  Send,
-  ChevronRight,
-  BellOffIcon,
-  Car,
-  Verified,
   StickyNote,
-  Forward,
   Mailbox,
   PlaneTakeoffIcon,
 } from "lucide-react";
@@ -18,16 +11,16 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
 } from "./ui/sidebar";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "./ui/collapsible";
-import { Link, useLocation } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import {
+  NavGroup,
+  NavLink,
+  SidebarBrand,
+  STEP,
+  type GroupState,
+} from "./sidebar-nav";
 
 const menu = [
   {
@@ -50,13 +43,13 @@ const arsip = [
   },
 ];
 
-const suratKeluarEksternalMenu = [
-  { title: "Pemberitahuan Penolakan", url: "/cab/surat-keluar/penolakan/" },
-  { title: "Surat Penghapusan Roya", url: "/cab/surat-keluar/hapus-roya/" },
-  { title: "Surat Permohonan Appraisal", url: "/cab/surat-keluar/appraisal/" },
-  { title: "Surat Panggilan Anggota", url: "/cab/surat-keluar/panggilan-agt/" },
-  { title: "Surat Keluar Lainnya", url: "/cab/surat-keluar/lainnya/" },
-];
+// const suratKeluarEksternalMenu = [
+//   { title: "Pemberitahuan Penolakan", url: "/cab/surat-keluar/penolakan/" },
+//   { title: "Surat Penghapusan Roya", url: "/cab/surat-keluar/hapus-roya/" },
+//   { title: "Surat Permohonan Appraisal", url: "/cab/surat-keluar/appraisal/" },
+//   { title: "Surat Panggilan Anggota", url: "/cab/surat-keluar/panggilan-agt/" },
+//   { title: "Surat Keluar Lainnya", url: "/cab/surat-keluar/lainnya/" },
+// ];
 
 const STORAGE_KEY = "sidebar-collapse-state";
 
@@ -109,242 +102,101 @@ export default function AppSidebarCab() {
     });
   }, [location.pathname]);
 
+  const bind = (key: string): GroupState => ({
+    open: openState[key] ?? false,
+    onOpenChange: (value: any) =>
+      setOpenState((prev) => ({
+        ...prev,
+        [key]: value,
+      })),
+  });
+
+  const groupIndex = menu.length;
+  const persetujuanIndex = groupIndex + 1;
+  const disposisiIndex = persetujuanIndex + 1;
+  const arsipStart = disposisiIndex + 1;
+
   return (
     <Sidebar>
-      <div className="flex h-16 items-center border-b border-slate-200/80 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 px-6 dark:border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 shadow-sm ring-1 ring-white/20 backdrop-blur">
-            <FileText className="h-5 w-5 text-white" />
-          </div>
+      <SidebarBrand />
 
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-white">
-              Surat
-            </h1>
-            <p className="text-[10px] font-medium uppercase tracking-widest text-indigo-100">
-              Manajemen Surat
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <SidebarContent className="bg-slate-50/80 text-sm dark:bg-slate-950">
+      <SidebarContent className="bg-slate-50 text-sm dark:bg-slate-950">
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {menu.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    className="transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-900 dark:hover:text-indigo-400"
-                  >
-                    <Link
-                      to={item.url}
-                      activeProps={{
-                        className:
-                          "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                      }}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+            <SidebarMenu className="sisdur-menu">
+              {menu.map((item, index) => (
+                <NavLink
+                  key={item.title}
+                  to={item.url}
+                  label={item.title}
+                  icon={item.icon}
+                  delay={index * STEP}
+                />
               ))}
 
-              <Collapsible
-                open={openState[KEY.surat] ?? false}
-                onOpenChange={(val) =>
-                  setOpenState((prev) => ({
-                    ...prev,
-                    [KEY.surat]: val,
-                  }))
-                }
+              <NavGroup
+                icon={FileText}
+                label="Buat Surat"
+                state={bind(KEY.surat)}
+                delay={groupIndex * STEP}
               >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild className="hover:bg-secondary">
-                    <SidebarMenuButton className="group transition-all duration-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400">
-                      <FileText />
-                      <span>Buat Surat</span>
-                      <ChevronRight className="ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                </SidebarMenuItem>
+                {/* <NavLink
+                  to="/cab/permohonan-disposisi"
+                  label="Permohonan Disposisi"
+                  icon={Send}
+                /> */}
 
-                <CollapsibleContent>
-                  <SidebarMenu className="ml-5">
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="hover:bg-secondary/60"
-                      >
-                        <Link
-                          to="/cab/permohonan-disposisi"
-                          activeProps={{
-                            className:
-                              "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                          }}
-                        >
-                          <Send />
-                          <span>Permohonan Disposisi</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+                <NavLink
+                  to="/surat-keluar/internal/create"
+                  label="Surat Keluar Internal"
+                  icon={StickyNote}
+                />
 
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="hover:bg-secondary/60"
-                      >
-                        <Link
-                          to="/surat-keluar/internal/create"
-                          activeProps={{
-                            className:
-                              "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                          }}
-                        >
-                          <StickyNote />
-                          <span>Surat Keluar Internal</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-
-                    <Collapsible
-                      open={openState[KEY.keluar] ?? false}
-                      onOpenChange={(val) =>
-                        setOpenState((prev) => ({
-                          ...prev,
-                          [KEY.keluar]: val,
-                        }))
-                      }
-                    >
-                      <SidebarMenuItem>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton className="group transition-all duration-200 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400">
-                            <Inbox />
-                            <span>Surat Keluar Eksternal</span>
-                            <ChevronRight className="mr-3 ml-auto h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-
-                        <CollapsibleContent>
-                          <SidebarMenu className="ml-5">
-                            {suratKeluarEksternalMenu.map((item) => (
-                              <SidebarMenuItem key={item.title}>
-                                <SidebarMenuButton
-                                  asChild
-                                  className="hover:bg-secondary/60"
-                                >
-                                  <Link
-                                    to={item.url}
-                                    activeProps={{
-                                      className:
-                                        "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                                    }}
-                                  >
-                                    <span>{item.title}</span>
-                                  </Link>
-                                </SidebarMenuButton>
-                              </SidebarMenuItem>
-                            ))}
-                          </SidebarMenu>
-                        </CollapsibleContent>
-                      </SidebarMenuItem>
-                    </Collapsible>
-
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="hover:bg-secondary/60"
-                      >
-                        <Link
-                          to="/cab/surat-tugas"
-                          activeProps={{
-                            className:
-                              "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                          }}
-                        >
-                          <Car />
-                          <span>Surat Tugas</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-
-                    <SidebarMenuItem>
-                      <SidebarMenuButton
-                        asChild
-                        className="hover:bg-secondary/60"
-                      >
-                        <Link
-                          to="/cab/surat-pengantar"
-                          activeProps={{
-                            className:
-                              "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                          }}
-                        >
-                          <Forward />
-                          <span>Surat Pengantar</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </SidebarMenu>
-                </CollapsibleContent>
-              </Collapsible>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  className="transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-900 dark:hover:text-indigo-400"
+                {/* <NavGroup
+                  icon={Inbox}
+                  label="Surat Keluar Eksternal"
+                  state={bind(KEY.keluar)}
                 >
-                  <Link
-                    to="/cab/persetujuan-surat"
-                    activeProps={{
-                      className:
-                        "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                    }}
-                  >
-                    <Verified />
-                    <span>Persetujuan Surat</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  className="transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-900 dark:hover:text-indigo-400"
-                >
-                  <Link
-                    to="/cab/disposisi-surat"
-                    activeProps={{
-                      className:
-                        "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                    }}
-                  >
-                    <BellOffIcon />
-                    <span>Disposisi Surat</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              {arsip.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    className="transition-all duration-200 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-900 dark:hover:text-indigo-400"
-                  >
-                    <Link
+                  {suratKeluarEksternalMenu.map((item) => (
+                    <NavLink
+                      key={item.title}
                       to={item.url}
-                      activeProps={{
-                        className:
-                          "bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-semibold shadow-sm ring-1 ring-indigo-100 dark:from-indigo-950/50 dark:to-violet-950/50 dark:text-indigo-300 dark:ring-indigo-900/50",
-                      }}
-                    >
-                      <item.icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+                      label={item.title}
+                    />
+                  ))}
+                </NavGroup>
+
+                <NavLink to="/cab/surat-tugas" label="Surat Tugas" icon={Car} />
+
+                <NavLink
+                  to="/cab/surat-pengantar"
+                  label="Surat Pengantar"
+                  icon={Forward}
+                /> */}
+              </NavGroup>
+
+              {/* <NavLink
+                to="/cab/persetujuan-surat"
+                label="Persetujuan Surat"
+                icon={Verified}
+                delay={persetujuanIndex * STEP}
+              />
+
+              <NavLink
+                to="/cab/disposisi-surat"
+                label="Disposisi Surat"
+                icon={BellOffIcon}
+                delay={disposisiIndex * STEP}
+              /> */}
+
+              {arsip.map((item, index) => (
+                <NavLink
+                  key={item.title}
+                  to={item.url}
+                  label={item.title}
+                  icon={item.icon}
+                  delay={(arsipStart + index) * STEP}
+                />
               ))}
             </SidebarMenu>
           </SidebarGroupContent>

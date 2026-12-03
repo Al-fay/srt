@@ -44,7 +44,7 @@ export function A4Page({ children, footer }: A4PageProps) {
 
       <div className="w-full shrink-0">
         <img
-          src="/footer.png"
+          src="/surat/footer.png"
           alt="Footer"
           className="block h-auto w-full object-fill"
         />

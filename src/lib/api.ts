@@ -8,7 +8,8 @@ export async function api<T>(
   _retried = false,
 ): Promise<T> {
   const { params, headers, responseType = "json", ...fetchOptions } = options;
-  const url = new URL(`${API_URL}${endpoint}`);
+  // const url = new URL(`${API_URL}${endpoint}`);
+  const url = new URL(`${API_URL}${endpoint}`, window.location.origin);
 
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -67,4 +68,19 @@ export async function api<T>(
   }
 
   return (await response.json()) as T;
+}
+
+export async function uploadFile<T>(
+  endpoint: string,
+  file: File,
+  fieldName = "file",
+): Promise<T> {
+  const formData = new FormData();
+
+  formData.append(fieldName, file, file.name);
+
+  return api<T>(endpoint, {
+    method: "POST",
+    body: formData,
+  });
 }

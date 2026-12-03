@@ -131,7 +131,7 @@ export function HariLiburPreview({
                 <div ref={headerRef}>
                   <div className="mb-5 flex items-start">
                     <img
-                      src="/kospinjasa.svg"
+                      src="/surat/kospinjasa.svg"
                       alt="KSPPS Kospin Jasa Syariah"
                       className="h-[25mm] w-[55mm] object-contain"
                     />

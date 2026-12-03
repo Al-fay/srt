@@ -17,6 +17,7 @@ import RouteLoadingBar from "@/components/route-loading-bar";
 import { Toaster } from "@/components/ui/sonner";
 import { checkAuth, meService } from "@/services/auth.service";
 import { useQuery } from "@tanstack/react-query";
+import InstallPWA from "@/components/InstallPWA";
 
 function NotFound() {
   return (
@@ -41,18 +42,41 @@ export const Route = createRootRoute({
   beforeLoad: async ({ location }) => {
     const isAuthPage = location.pathname.startsWith("/auth");
 
-    const auth = await checkAuth();
+    try {
+      const auth = await checkAuth();
 
-    if (!auth.authenticated && !isAuthPage) {
-      throw redirect({
-        to: "/auth/sign-in",
-      });
-    }
+      // console.log("[Auth Check]", {
+      //   pathname: location.pathname,
+      //   authenticated: auth.authenticated,
+      // });
 
-    if (auth.authenticated && isAuthPage) {
-      throw redirect({
-        to: "/",
-      });
+      if (!auth.authenticated && !isAuthPage) {
+        throw redirect({
+          to: "/auth/sign-in",
+        });
+      }
+
+      if (auth.authenticated && isAuthPage) {
+        throw redirect({
+          to: "/",
+        });
+      }
+    } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "isRedirect" in error
+      ) {
+        throw error;
+      }
+
+      // console.error("[Auth Check Error]", error);
+
+      if (!isAuthPage) {
+        throw redirect({
+          to: "/auth/sign-in",
+        });
+      }
     }
   },
   component: RootLayout,
@@ -112,6 +136,7 @@ function RootLayout() {
         <SidebarInset className="min-w-0">
           <AppHeader />
           <main className="min-w-0 flex-1 overflow-x-clip px-10 py-5 bg-slate-200/70 dark:bg-gray-900/10">
+            <InstallPWA />
             <Outlet />
           </main>
         </SidebarInset>

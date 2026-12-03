@@ -16,7 +16,7 @@ export interface Surat {
   xNo_srt: string;
   xKota: string;
   xNo_thn: Date | undefined;
-
+  xTipe: string;
   xNo_bag: string;
   xNo_kode: string;
   xNo_bln: string;

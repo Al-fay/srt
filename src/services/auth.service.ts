@@ -123,10 +123,12 @@ export async function checkAuth() {
       authenticated: true,
       error: null,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
+    // console.error("[checkAuth] Gagal : ", error);
+
     return {
       authenticated: false,
-      error: error.response,
+      error,
     };
   }
 }

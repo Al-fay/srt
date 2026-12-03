@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { toast } from "sonner";
 
 export class UploadAdapter {
   private loader: any;
@@ -76,7 +77,7 @@ export function createImageDeletePlugin(deleteUrl: string) {
             api(`${deleteUrl}/${fileName}`, {
               method: "DELETE",
             }).catch((error) => {
-              console.error("Gagal hapus gambar:", error);
+              toast.error("Gagal hapus gambar:", error);
             });
           }
         }
